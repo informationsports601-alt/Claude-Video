@@ -139,6 +139,13 @@ def frame(n):
     if local<.16:
         dx=int(math.sin(local*95)*snap*9)
         im=im.transform((W,H),Image.Transform.AFFINE,(1,0,dx,0,1,0),resample=Image.Resampling.BICUBIC)
+    # Apply narration-timestamped snap overlays when voice_timeline.json is present.
+    # No stock footage? These illustrated overlays remain available as the visual fallback.
+    try:
+        from snap_overlay import apply_voice_synced_overlays
+        im = apply_voice_synced_overlays(im, t)
+    except (ImportError, OSError, ValueError):
+        pass
     return im.convert("RGB")
 def draw_keyword_visual(im, word, progress, local):
     """Draw an animated illustrated overlay for a spoken keyword cue."""
