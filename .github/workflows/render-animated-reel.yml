@@ -7,6 +7,7 @@ on:
       - 'render4k.py'
       - 'pixabay_client.py'
       - 'coverr_client.py'
+      - 'mixkit_client.py'
       - 'snap_overlay.py'
       - 'snap_sfx.py'
       - 'motion_config.json'
@@ -39,7 +40,7 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
       - name: Validate Python syntax
-        run: python -m py_compile reel.py render4k.py pixabay_client.py coverr_client.py snap_overlay.py snap_sfx.py voiceover.py
+        run: python -m py_compile reel.py render4k.py pixabay_client.py coverr_client.py mixkit_client.py snap_overlay.py snap_sfx.py voiceover.py
       - name: Generate native female voiceover and word timestamps (no API key)
         run: |
           mkdir -p outputs
@@ -53,18 +54,26 @@ jobs:
         run: |
           mkdir -p assets/pixabay
           python pixabay_client.py --query "Europe travel city" --query "Italy street travel" --query "Paris France landmark" --query "Swiss Alps mountains" --query "airplane flying clouds" --query "luxury hotel room" --per-query 1 --output assets/pixabay
-      - name: Download Coverr footage if Pixabay has no clips
-        if: always()
+      - name: Download Coverr stock footage
         continue-on-error: true
         env:
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
         run: |
-          if find assets/pixabay -maxdepth 1 -name '*.mp4' -print -quit | grep -q .; then
-            echo "Pixabay footage found; Coverr fallback not needed."
-          else
-            mkdir -p assets/coverr
-            python coverr_client.py --query "Europe travel city" --query "Italy street travel" --query "Paris France landmark" --query "Swiss Alps mountains" --query "airplane flying clouds" --query "luxury hotel room" --per-query 1 --output assets/coverr
-          fi
+          mkdir -p assets/coverr
+          python coverr_client.py --query "Europe travel city" --query "Italy street travel" --query "Paris France landmark" --query "Swiss Alps mountains" --query "airplane flying clouds" --query "luxury hotel room" --per-query 1 --output assets/coverr
+      - name: Download Mixkit stock footage (optional direct MP4 URLs)
+        continue-on-error: true
+        env:
+          MIXKIT_VIDEO_URLS: ${{ secrets.MIXKIT_VIDEO_URLS }}
+        run: |
+          mkdir -p assets/mixkit
+          python mixkit_client.py --output assets/mixkit
+      - name: Verify usable footage from all sources
+        run: |
+          find assets -type f -name '*.mp4' -size +100k -print
+          COUNT=$(find assets -type f -name '*.mp4' -size +100k | wc -l)
+          echo "Usable stock clips: $COUNT"
+          test "$COUNT" -gt 0
       - name: Render Reel and mix voiceover with soundtrack
         run: |
           python reel.py audio
