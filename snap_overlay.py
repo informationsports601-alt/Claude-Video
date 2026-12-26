@@ -67,13 +67,24 @@ def cues_from_word_timestamps(words):
         cues.append({"kind": kind, "label": kind, "start": start, "end": end})
     return cues
 
+_CUE_CACHE = {"path": None, "mtime": None, "cues": []}
+
 def load_cues(path=None):
     path = Path(path or os.getenv("VOICE_TIMELINE", "voice_timeline.json"))
+    try:
+        mtime = path.stat().st_mtime_ns
+    except OSError:
+        _CUE_CACHE.update({"path": str(path), "mtime": None, "cues": []})
+        return []
+    if _CUE_CACHE["path"] == str(path) and _CUE_CACHE["mtime"] == mtime:
+        return _CUE_CACHE["cues"]
     if not path.exists():
         return []
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        return data.get("cues") or cues_from_word_timestamps(data.get("words", []))
+        cues = data.get("cues") or cues_from_word_timestamps(data.get("words", []))
+        _CUE_CACHE.update({"path": str(path), "mtime": mtime, "cues": cues})
+        return cues
     except (OSError, json.JSONDecodeError, AttributeError):
         return []
 
