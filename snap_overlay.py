@@ -35,7 +35,17 @@ KEYWORD_MAP = {
     "FAMILY": ["family", "পরিবার", "পরিবারের"],
     "SAFETY": ["safe", "safety", "নিরাপদ", "নিরাপত্তা"],
 }
+# Runtime-configurable motion/keyword engine. Edit motion_config.json; no renderer code edits needed.
+CONFIG_PATH = Path(os.getenv("MOTION_CONFIG", "motion_config.json"))
+def load_motion_config():
+    try: return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError): return {}
+MOTION_CONFIG = load_motion_config()
+for _kind, _aliases in MOTION_CONFIG.get("keywords", {}).items():
+    KEYWORD_MAP.setdefault(_kind, [])
+    KEYWORD_MAP[_kind] = list(dict.fromkeys(KEYWORD_MAP[_kind] + list(_aliases)))
 ALIASES = {alias.casefold(): kind for kind, words in KEYWORD_MAP.items() for alias in words}
+OVERLAY_CONFIG = MOTION_CONFIG.get("overlay", {})
 FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 def _font(size):
@@ -129,12 +139,12 @@ def apply_voice_synced_overlays(frame, time_sec, cues=None):
     """Animate keyword cards exactly on the spoken word: slide, overshoot, glow, flash and exit."""
     import math
     cues = load_cues() if cues is None else cues
-    active = [c for c in cues if -0.025 <= float(time_sec)-float(c.get("start", 0)) <= 1.05]
+    duration = float(OVERLAY_CONFIG.get("duration", 1.05))\n    active = [c for c in cues if -0.025 <= float(time_sec)-float(c.get("start", 0)) <= duration]
     if not active:
         return frame
     base = frame.convert("RGBA")
     w, h = base.size
-    for index, cue in enumerate(active[-2:]):
+    for index, cue in enumerate(active[-int(OVERLAY_CONFIG.get("max_simultaneous", 2)):]):
         elapsed = max(0.0, float(time_sec)-float(cue["start"]))
         fade_out = max(0.0, min(1.0, (1.05-elapsed)/.24))
         enter = min(1.0, elapsed/.24)
@@ -147,7 +157,7 @@ def apply_voice_synced_overlays(frame, time_sec, cues=None):
         cx = w//2
         cy = int(h*(.69 + index*.018))
         # Slide upward from below while the card scales into place.
-        slide_y = int((1-enter) * h*.075)
+        slide_y = int((1-enter) * h*float(OVERLAY_CONFIG.get("slide_height_ratio", .075)))
         cy += slide_y
         x0,y0 = cx-cw//2,cy-ch//2
         alpha = int(238*fade_out)
@@ -162,7 +172,7 @@ def apply_voice_synced_overlays(frame, time_sec, cues=None):
                             outline=(115,220,255,alpha),width=4)
         radius = int(min(cw,ch)*.27)
         _draw_icon(d, cue.get("kind","TOUR"), cx, cy-int(ch*.10), radius, alpha)
-        label = str(cue.get("label", cue.get("kind","TRAVEL"))).upper()
+        label = str(style.get("label", cue.get("label", cue.get("kind","TRAVEL")))).upper()
         f = _font(max(18,int(w*.034*scale)))
         box = d.textbbox((0,0),label,font=f)
         d.text((cx-(box[2]-box[0])//2, y0+int(ch*.72)),label,
