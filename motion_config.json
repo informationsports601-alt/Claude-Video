@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "overlay": {
+    "duration": 1.25, "enter_seconds": 0.24, "exit_seconds": 0.24,
+    "slide_height_ratio": 0.075, "bounce_strength": 0.13,
+    "card_width_ratio": 0.60, "card_height_ratio": 0.205,
+    "glow_enabled": true, "flash_enabled": true, "speed_lines_enabled": true,
+    "max_simultaneous": 2,
+    "styles": {
+      "VISA": {"label":"VISA","accent":[104,220,255]},
+      "FLIGHT": {"label":"FLIGHT","accent":[255,205,120]},
+      "HOTEL": {"label":"HOTEL","accent":[150,230,190]},
+      "BEACH": {"label":"BEACH","accent":[70,210,230]},
+      "FOOD": {"label":"FOOD","accent":[255,170,105]},
+      "TOUR": {"label":"TOUR","accent":[255,210,130]}
+    }
+  },
+  "sfx": {
+    "enabled": true, "seed": 41, "master_gain": 0.82,
+    "whoosh": {"duration":0.18,"gain":0.42},
+    "pop": {"duration":0.12,"start_hz":105,"end_hz":63,"gain":0.34,"decay":34},
+    "tick": {"delay":0.035,"duration":0.045,"frequency":1850,"gain":0.12,"decay":95}
+  },
+  "keywords": {
+    "EMI":["emi","installment","কিস্তি","ইএমআই"],
+    "PAYMENT":["payment","pay","পেমেন্ট","পরিশোধ"],
+    "DISCOUNT":["discount","offer","sale","ছাড়","ছাড়","অফার"],
+    "BOOKING":["booking","reservation","book now","বুকিং","রিজার্ভেশন"],
+    "AIRPORT":["airport","টার্মিনাল","এয়ারপোর্ট","এয়ারপোর্ট"],
+    "VISA":["visa","ভিসা","passport","পাসপোর্ট"],
+    "FLIGHT":["flight","airplane","plane","ফ্লাইট","বিমান"],
+    "HOTEL":["hotel","resort","হোটেল","রিসোর্ট"],
+    "BEACH":["beach","sea","ocean","সমুদ্র","সৈকত"],
+    "FOOD":["food","restaurant","খাবার","রেস্টুরেন্ট"],
+    "TOUR":["tour","travel","trip","ভ্রমণ","ট্যুর"]
+  }
+}
