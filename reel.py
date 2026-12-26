@@ -90,3 +90,5 @@ if __name__=="__main__":
     if sys.argv[1]=="audio": audio()
     elif sys.argv[1]=="seg": render(int(sys.argv[2]),int(sys.argv[3]),sys.argv[4])
     elif sys.argv[1]=="still": frame(int(sys.argv[2])).save(sys.argv[3])
+
+# CI trigger: render this stock-free procedural animation on main pushes.
