@@ -37,7 +37,7 @@ python snap_overlay.py --timeline voice_timeline.json --output voice_timeline.js
 
 When reel.py renders, each cue triggers its matching illustrated visual card at the spoken timestamp, with snap-pop scaling, a brief flash and speed-line accent. The timeline file is optional; if it is absent, the renderer continues without dynamic word-timed cards. The current sample reel still contains its original hand-timed VISA/FLIGHT/HOTEL scene animation.
 
-## Current output and limitations
+## Scriptable motion and sound design\n\nEdit `motion_config.json` to control overlay duration, enter/exit timing, bounce strength, card size, slide distance, glow/flash/speed-line toggles, simultaneous overlays, per-keyword labels/accent colors, and Bangla/English keyword aliases. The same file controls generated whoosh/pop/tick SFX duration, frequency, gain, delay, decay, and master level. Add keyword aliases and style entries without editing the renderer. Set `MOTION_CONFIG` to load a different JSON config path.\n\n## Current output and limitations
 - 30 seconds, vertical 9:16, 1080 × 1920 at 30 fps.
 - Procedural motion graphics, kinetic titles, snap transitions, synthesized beat and SFX.
 - Pixabay/Coverr downloaders currently save source clips as separate Actions artifacts. **The current render does not yet composite downloaded stock clips into the final MP4.**
