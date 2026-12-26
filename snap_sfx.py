@@ -14,7 +14,7 @@ def main():
     p.add_argument("--duration",type=float,default=30.0)
     a=p.parse_args()
     data=json.loads(Path(a.timeline).read_text(encoding="utf-8"))
-    # Reuse the exact same alias and timestamp detection as the visual overlay.
+    config=load_config()\n    if not config.get("enabled", True):\n        Path(a.output).parent.mkdir(parents=True,exist_ok=True)\n        with wave.open(a.output,"wb") as out:\n            out.setnchannels(2); out.setsampwidth(2); out.setframerate(44100); out.writeframes(bytes(int(44100*a.duration)*4))\n        print("SFX disabled by motion_config.json")\n        return\n    # Reuse the exact same alias and timestamp detection as the visual overlay.
     from snap_overlay import cues_from_word_timestamps
     cues=data.get("cues") or cues_from_word_timestamps(data.get("words",[]))
     sr=44100
@@ -26,27 +26,27 @@ def main():
         if t<0 or t>=a.duration: continue
         i=int(t*sr)
         # Short airy whoosh, synchronized to the overlay entrance.
-        n=min(int(.18*sr),total-i)
+        n=min(int(float(whoosh.get("duration",.18))*sr),total-i)
         if n>0:
             x=np.arange(n,dtype=np.float32)/sr
             noise=rng.standard_normal(n).astype(np.float32)
             smooth=np.convolve(noise,np.ones(41,dtype=np.float32)/41,mode="same")
             env=np.sin(np.linspace(0,math.pi,n,dtype=np.float32))**1.5
-            mix[i:i+n]+=smooth*env*.42
+            mix[i:i+n]+=smooth*env*float(whoosh.get("gain",.42))
         # Rounded low pop at the same cue point.
-        n=min(int(.12*sr),total-i)
+        pop_duration=float(pop_cfg.get("duration",.12))\n        n=min(int(pop_duration*sr),total-i)
         if n>0:
             x=np.arange(n,dtype=np.float32)/sr
-            pop=np.sin(2*math.pi*(105-42*x/.12)*x)*np.exp(-x*34)
-            mix[i:i+n]+=pop.astype(np.float32)*.34
+            start_hz=float(pop_cfg.get("start_hz",105)); end_hz=float(pop_cfg.get("end_hz",63))\n            pop=np.sin(2*math.pi*(start_hz-(start_hz-end_hz)*x/pop_duration)*x)*np.exp(-x*float(pop_cfg.get("decay",34)))
+            mix[i:i+n]+=pop.astype(np.float32)*float(pop_cfg.get("gain",.34))
         # Fine text tick just after the word lands.
         j=i+int(.035*sr)
         n=min(int(.045*sr),total-j)
         if n>0:
             x=np.arange(n,dtype=np.float32)/sr
-            tick=np.sin(2*math.pi*1850*x)*np.exp(-x*95)
-            mix[j:j+n]+=tick.astype(np.float32)*.12
-    mix=np.tanh(mix*1.15)*.82
+            tick=np.sin(2*math.pi*float(tick_cfg.get("frequency",1850))*x)*np.exp(-x*float(tick_cfg.get("decay",95)))
+            mix[j:j+n]+=tick.astype(np.float32)*float(tick_cfg.get("gain",.12))
+    mix=np.tanh(mix*1.15)*float(config.get("master_gain",.82))
     pcm=(np.column_stack((mix,mix))*32767).astype(np.int16)
     Path(a.output).parent.mkdir(parents=True,exist_ok=True)
     with wave.open(a.output,"wb") as out:
