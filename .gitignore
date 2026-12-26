@@ -1,0 +1,6 @@
+outputs/
+assets/stock/*/*.mp4
+assets/stock/*/*.part
+__pycache__/
+*.pyc
+.env
