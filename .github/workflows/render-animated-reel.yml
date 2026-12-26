@@ -8,7 +8,8 @@ on:
       - 'pixabay_client.py'
       - 'coverr_client.py'
       - 'snap_overlay.py'
-      - 'snap_sfx.py'\n      - 'motion_config.json'
+      - 'snap_sfx.py'
+      - 'motion_config.json'
       - 'voiceover.py'
       - 'voiceover_bn.txt'
       - 'voiceover_en.txt'
@@ -43,7 +44,8 @@ jobs:
         run: |
           mkdir -p outputs
           python voiceover.py --language ${{ matrix.language }}
-          cp voice_timeline.json outputs/voice_timeline_${{ matrix.language }}.json\n          python snap_sfx.py --timeline voice_timeline.json --output outputs/snap_sfx_${{ matrix.language }}.wav --duration 30
+          cp voice_timeline.json outputs/voice_timeline_${{ matrix.language }}.json
+          python snap_sfx.py --timeline voice_timeline.json --output outputs/snap_sfx_${{ matrix.language }}.wav --duration 30
       - name: Download Pixabay stock footage
         continue-on-error: true
         env:
