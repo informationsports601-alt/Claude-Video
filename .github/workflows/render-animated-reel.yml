@@ -37,12 +37,12 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
       - name: Validate Python syntax
-        run: python -m py_compile reel.py render4k.py pixabay_client.py coverr_client.py snap_overlay.py voiceover.py
+        run: python -m py_compile reel.py render4k.py pixabay_client.py coverr_client.py snap_overlay.py snap_sfx.py voiceover.py
       - name: Generate native female voiceover and word timestamps (no API key)
         run: |
           mkdir -p outputs
           python voiceover.py --language ${{ matrix.language }}
-          cp voice_timeline.json outputs/voice_timeline_${{ matrix.language }}.json
+          cp voice_timeline.json outputs/voice_timeline_${{ matrix.language }}.json\n          python snap_sfx.py --timeline voice_timeline.json --output outputs/snap_sfx_${{ matrix.language }}.wav --duration 30
       - name: Download Pixabay stock footage
         continue-on-error: true
         env:
@@ -66,7 +66,7 @@ jobs:
         run: |
           python reel.py audio
           python reel.py seg 0 900 outputs/europe_${{ matrix.language }}_silent.mp4
-          ffmpeg -y -loglevel error -i outputs/europe_${{ matrix.language }}_silent.mp4 -i outputs/voiceover_${{ matrix.language }}.mp3 -i audio.wav -filter_complex "[1:a]volume=1.0[voice];[2:a]volume=0.16[music];[voice][music]amix=inputs=2:duration=first:dropout_transition=2[a]" -map 0:v:0 -map "[a]" -c:v copy -c:a aac -b:a 192k -t 30 -movflags +faststart outputs/shohorfly_europe_${{ matrix.language }}_voiceover.mp4
+          ffmpeg -y -loglevel error -i outputs/europe_${{ matrix.language }}_silent.mp4 -i outputs/voiceover_${{ matrix.language }}.mp3 -i audio.wav -i outputs/snap_sfx_${{ matrix.language }}.wav -filter_complex "[1:a]volume=1.0[voice];[2:a]volume=0.16[music];[3:a]volume=0.62[snap];[voice][music][snap]amix=inputs=3:duration=first:dropout_transition=2[a]" -map 0:v:0 -map "[a]" -c:v copy -c:a aac -b:a 192k -t 30 -movflags +faststart outputs/shohorfly_europe_${{ matrix.language }}_voiceover.mp4
       - name: Validate final MP4
         run: |
           ffprobe -v error -show_entries format=duration:stream=codec_type,width,height -of json outputs/shohorfly_europe_${{ matrix.language }}_voiceover.mp4 > outputs/probe.json
