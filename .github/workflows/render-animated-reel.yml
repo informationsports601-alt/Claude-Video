@@ -25,6 +25,8 @@ jobs:
           python-version: '3.11'
       - name: Install Python dependencies
         run: pip install -r requirements.txt
+      - name: Validate Python syntax
+        run: python -m py_compile reel.py render4k.py
       - name: Render animated video and soundtrack
         run: |
           mkdir -p outputs
