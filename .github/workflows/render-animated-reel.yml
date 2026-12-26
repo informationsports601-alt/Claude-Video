@@ -8,7 +8,7 @@ on:
       - 'pixabay_client.py'
       - 'coverr_client.py'
       - 'snap_overlay.py'
-      - 'snap_sfx.py'
+      - 'snap_sfx.py'\n      - 'motion_config.json'
       - 'voiceover.py'
       - 'voiceover_bn.txt'
       - 'voiceover_en.txt'
