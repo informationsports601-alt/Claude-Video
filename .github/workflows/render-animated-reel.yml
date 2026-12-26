@@ -5,7 +5,9 @@ on:
     paths:
       - 'reel.py'
       - 'render4k.py'
-      - 'pixabay_client.py'\n      - 'coverr_client.py'\n      - 'snap_overlay.py'
+      - 'pixabay_client.py'
+      - 'coverr_client.py'
+      - 'snap_overlay.py'
       - 'requirements.txt'
       - 'README.md'
       - '.github/workflows/render-animated-reel.yml'
@@ -54,14 +56,14 @@ jobs:
             echo "Pixabay footage found; Coverr fallback not needed."
           else
             mkdir -p assets/coverr
-            python coverr_client.py \\
-              --query "Europe travel city" \\
-              --query "Italy street travel" \\
-              --query "Paris France landmark" \\
-              --query "Swiss Alps mountains" \\
-              --query "airplane flying clouds" \\
-              --query "luxury hotel room" \\
-              --per-query 1 \\
+            python coverr_client.py \
+              --query "Europe travel city" \
+              --query "Italy street travel" \
+              --query "Paris France landmark" \
+              --query "Swiss Alps mountains" \
+              --query "airplane flying clouds" \
+              --query "luxury hotel room" \
+              --per-query 1 \
               --output assets/coverr
           fi
       - name: Select visual fallback when stock footage is unavailable
@@ -105,7 +107,6 @@ jobs:
           path: assets/pixabay/
           if-no-files-found: ignore
           retention-days: 7
-
       - name: Upload downloaded Coverr footage
         uses: actions/upload-artifact@v4
         with:
