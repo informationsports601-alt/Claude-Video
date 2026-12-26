@@ -1,0 +1,53 @@
+name: Render Animated Instagram Reel
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'reel.py'
+      - 'render4k.py'
+      - 'requirements.txt'
+      - '.github/workflows/render-animated-reel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Render animated video and soundtrack
+        run: |
+          mkdir -p outputs
+          python reel.py audio
+          python reel.py seg 0 900 outputs/europe_1080_silent.mp4
+          ffmpeg -y -loglevel error -i outputs/europe_1080_silent.mp4 -i audio.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart outputs/europe_animated_reel.mp4
+      - name: Validate final MP4
+        run: |
+          ffprobe -v error -show_entries format=duration:stream=codec_type,width,height -of json outputs/europe_animated_reel.mp4 > outputs/probe.json
+          python - <<'PY'
+          import json
+          d=json.load(open('outputs/probe.json'))
+          v=next((s for s in d['streams'] if s['codec_type']=='video'),{})
+          a=any(s['codec_type']=='audio' for s in d['streams'])
+          duration=float(d.get('format',{}).get('duration',0))
+          assert (v.get('width'),v.get('height'))==(1080,1920), d
+          assert a and 29.5 <= duration <= 30.5, d
+          print(f"VALID: {duration:.2f}s, 1080x1920, audio={a}")
+          PY
+      - name: Upload final Reel
+        uses: actions/upload-artifact@v4
+        with:
+          name: shohorfly-europe-animated-reel
+          path: outputs/europe_animated_reel.mp4
+          if-no-files-found: error
+          retention-days: 7
