@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Stock-free procedural travel Reel renderer with kinetic typography and snap transitions."""
-import sys, subprocess, wave, math
+"""Stock-footage-backed travel Reel renderer with voice-synced graphics and FFmpeg output."""
+import sys, subprocess, wave, math, glob, os
+import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -35,6 +36,32 @@ def rounded_label(draw,text,y,progress,fill=(255,255,255,24),outline=(255,220,15
     x=(W-width)//2
     draw.rounded_rectangle((x,y,x+width,y+66),radius=28,fill=fill,outline=outline,width=2)
     if progress>.3: centered(draw,text,y+17,f,(255,232,185,int(255*ease((progress-.3)/.7))))
+_STOCK_FILES = sorted(glob.glob("assets/**/*.mp4", recursive=True))
+_STOCK_CAPS = []
+for _path in _STOCK_FILES:
+    _cap = cv2.VideoCapture(_path)
+    if _cap.isOpened() and _cap.get(cv2.CAP_PROP_FRAME_COUNT) > 0:
+        _STOCK_CAPS.append((_path, _cap, int(_cap.get(cv2.CAP_PROP_FRAME_COUNT))))
+    else:
+        _cap.release()
+
+def _stock_background(frame_no):
+    if not _STOCK_CAPS:
+        return None
+    clip_index = (frame_no // (FPS * 5)) % len(_STOCK_CAPS)
+    _, cap, count = _STOCK_CAPS[clip_index]
+    local = frame_no % (FPS * 5)
+    cap.set(cv2.CAP_PROP_POS_FRAMES, (local * int(cap.get(cv2.CAP_PROP_FPS) or FPS)) % count)
+    ok, bgr = cap.read()
+    if not ok:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, 0); ok, bgr = cap.read()
+    if not ok: return None
+    h, w = bgr.shape[:2]; scale = max(W/w, H/h)
+    resized = cv2.resize(bgr, (int(w*scale), int(h*scale)), interpolation=cv2.INTER_AREA)
+    y=max(0,(resized.shape[0]-H)//2); x=max(0,(resized.shape[1]-W)//2)
+    rgb=cv2.cvtColor(resized[y:y+H,x:x+W],cv2.COLOR_BGR2RGB)
+    return np.clip(rgb.astype(np.float32)*0.62,0,255).astype(np.uint8)
+
 def frame(n):
     t=n/FPS
     idx=max(i for i,s in enumerate(SCENES) if s[0]<=t)
@@ -51,6 +78,9 @@ def frame(n):
         arr+=glow*np.array([70,62,48],dtype=np.float32)
     grain=np.random.default_rng(n//2).normal(0,2.0,(H,W,1))
     arr=np.clip(arr+grain,0,255).astype(np.uint8)
+    stock = _stock_background(n)
+    if stock is not None:
+        arr = stock
     im=Image.fromarray(arr,"RGB").convert("RGBA")
     d=ImageDraw.Draw(im,"RGBA")
     # Moving diagonal light streaks and floating particles.
