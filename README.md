@@ -45,11 +45,25 @@ When reel.py renders, each cue triggers its matching illustrated visual card at 
 - The current soundtrack is synthesized and is not spoken narration.
 - Optional 4K renderer: render4k.py (2160 × 3840; CPU intensive).
 
+
+## Free Bangla + English female voiceover (no Voice API key)
+
+The GitHub Actions workflow now creates **two separate 30-second Reel variants**:
+- Bangla female: `bn-BD-NabanitaNeural`
+- US English female: `en-US-AriaNeural`
+
+It uses the Edge TTS Python client, so no ElevenLabs/Voice API key is required. The runner needs internet access to reach the speech service. The workflow generates actual word-boundary timestamps and writes `voice_timeline.json`; the existing snap-overlay engine uses those timestamps to trigger matching visual cards. Voiceover and background soundtrack are mixed, with the soundtrack kept quieter.
+
+Voice scripts are editable in `voiceover_bn.txt` and `voiceover_en.txt`. The generated MP4s are uploaded as separate GitHub Actions artifacts named `shohorfly-europe-bn-voiceover-reel` and `shohorfly-europe-en-voiceover-reel`.
+
+Note: neural voice availability and service/network access can change. The workflow will fail at the voice-generation step if the hosted speech service is unreachable. Pixabay/Coverr downloads are still separate artifacts; this workflow does not yet composite those downloaded stock clips into the rendered MP4.
+
 ## Local render
 ```bash
 sudo apt-get install -y ffmpeg fonts-dejavu-core
 python -m pip install -r requirements.txt
+python voiceover.py --language bn
 python reel.py audio
 python reel.py seg 0 900 outputs/europe_1080_silent.mp4
-ffmpeg -y -i outputs/europe_1080_silent.mp4 -i audio.wav -c:v copy -c:a aac -b:a 192k -shortest outputs/europe_animated_reel.mp4
+ffmpeg -y -i outputs/europe_1080_silent.mp4 -i outputs/voiceover_bn.mp3 -i audio.wav -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.16[m];[v][m]amix=inputs=2:duration=first[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -t 30 outputs/europe_bn_voiceover.mp4
 ```
