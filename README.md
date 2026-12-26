@@ -1,22 +1,34 @@
-# Claude-Video — Instagram Travel Reel Renderer
+# Claude-Video — Stock-free Animated Reel Renderer
 
-A GitHub Actions pipeline for creating a 20-second, 9:16 Switzerland travel Reel for ShohorFly International.
+A procedural, FFmpeg-based Instagram Reel renderer for ShohorFly International. It creates animated motion graphics locally; **no stock footage, footage API keys, or external media downloads are required**.
 
-## Reel specification
-- 1080 × 1920, 30 fps, 20 seconds
-- Real vertical stock clips sourced from Pixabay; source/license manifest is saved alongside the render
-- Separate Bangla female narration (`bn-BD-NabanitaNeural`); no simultaneous Bangla/English voice tracks
-- Burned-in English destination titles, cinematic grade and a subtle synthesized music bed
-- Final MP4 is validated with `ffprobe` before the artifact is uploaded
+## Output
+- 30 seconds, vertical 9:16, 1080 × 1920 at 30 fps
+- Animated gradient scenes, moving glow, particles, animated titles and transitions
+- Synthesized beat, percussion and transition SFX
+- Europe tour scenes: Italy, France, Switzerland, package inclusions, price and DM call-to-action
+- Optional 4K output (2160 × 3840) by rendering the same frames at higher resolution
 
-## Required repository secret
-Add `PIXABAY_API_KEY` under **Settings → Secrets and variables → Actions → New repository secret**. Never put API keys in source files or commit them.
+## Run locally
+```bash
+sudo apt-get install -y ffmpeg fonts-dejavu-core
+python -m pip install -r requirements.txt
+python reel.py audio
+python reel.py seg 0 900 outputs/europe_1080_silent.mp4
+ffmpeg -y -i outputs/europe_1080_silent.mp4 -i audio.wav -c:v copy -c:a aac -b:a 192k -shortest outputs/europe_animated_reel.mp4
+```
 
-## Render
-Pushing changes to the renderer starts the workflow automatically. You can also run it from **Actions → Render Instagram Travel Reel → Run workflow**.
+For 4K (CPU intensive):
+```bash
+python render4k.py 0 900 outputs/europe_4k_silent.mp4
+ffmpeg -y -i outputs/europe_4k_silent.mp4 -i audio.wav -c:v copy -c:a aac -b:a 192k -shortest outputs/europe_animated_reel_4k.mp4
+```
 
-The workflow uploads `switzerland-instagram-reel` containing:
-- `switzerland_travel_reel.mp4`
-- `assets/stock/pixabay/sources.json` (source and license details)
+## GitHub Actions
+Push to `main` or manually run **Render Animated Instagram Reel** from Actions. The workflow validates the final MP4 with ffprobe and uploads it as an artifact. Video files are not committed to Git.
 
-The output is an Actions artifact, not committed to Git, to keep video binaries out of repository history.
+## Important limits
+- This is an animated graphics reel, not real travel footage.
+- The soundtrack is procedurally synthesized; no real voiceover or licensed commercial music is included.
+- 4K is rendered from the same procedural design at 2160 × 3840, and is CPU intensive.
+- Edit scene text, colours and timings in `SCENES` in `reel.py`.
