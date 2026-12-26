@@ -139,7 +139,8 @@ def apply_voice_synced_overlays(frame, time_sec, cues=None):
     """Animate keyword cards exactly on the spoken word: slide, overshoot, glow, flash and exit."""
     import math
     cues = load_cues() if cues is None else cues
-    duration = float(OVERLAY_CONFIG.get("duration", 1.05))\n    active = [c for c in cues if -0.025 <= float(time_sec)-float(c.get("start", 0)) <= duration]
+    duration = float(OVERLAY_CONFIG.get("duration", 1.05))
+    active = [c for c in cues if -0.025 <= float(time_sec)-float(c.get("start", 0)) <= duration]
     if not active:
         return frame
     base = frame.convert("RGBA")
