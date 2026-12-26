@@ -28,8 +28,9 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
       - name: Validate Python syntax
-        run: python -m py_compile reel.py render4k.py pixabay_client.py
+        run: python -m py_compile reel.py render4k.py pixabay_client.py snap_overlay.py
       - name: Download Pixabay stock footage
+        continue-on-error: true
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: |
@@ -42,6 +43,14 @@ jobs:
             --query "luxury hotel room" \
             --per-query 1 \
             --output assets/pixabay
+      - name: Select visual fallback when stock footage is unavailable
+        if: always()
+        run: |
+          if [ -s assets/pixabay/manifest.json ]; then
+            echo "Pixabay footage downloaded; procedural snap overlays remain available for script cues."
+          else
+            echo "No Pixabay clips available. Continue with built-in animated snap overlays."
+          fi
       - name: Render animated video and soundtrack
         run: |
           mkdir -p outputs
