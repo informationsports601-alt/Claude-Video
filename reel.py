@@ -87,9 +87,34 @@ def frame(n):
         centered(d,title,title_y,font(120),(255,255,255,int(255*p)),3)
         rounded_label(d,sub,930,(local-.3)/.55)
     elif idx==4:
-        centered(d,"THE DETAILS THAT MATTER",650,font(30),(255,220,155,int(255*p)))
-        centered(d,"ALL IN ONE",770,font(92),(255,255,255,int(255*p)),2)
-        rounded_label(d,sub,940,(local-.25)/.6,fill=(255,255,255,32))
+        centered(d,"THE DETAILS THAT MATTER",610,font(30),(255,220,155,int(255*p)))
+        centered(d,"YOUR PACKAGE INCLUDES",700,font(46),(255,255,255,int(255*p)))
+        # Three separate word cards: each pops in on its own beat with a snap flash.
+        # The staggered timing makes the visual sequence easy to align to narration:
+        # VISA -> FLIGHT -> HOTEL.
+        items=[("VISA",.25),("FLIGHT",1.65),("HOTEL",3.05)]
+        for word, cue in items:
+            q=local-cue
+            if q < 0: continue
+            pop=back(min(1,q/.24))
+            fade=int(255*ease(q/.12))
+            card_w=int(760*ease(q/.18))
+            cy=825+int((1-pop)*85)
+            cx=W//2
+            d.rounded_rectangle((cx-card_w//2,cy,cx+card_w//2,cy+150),radius=34,
+                                fill=(255,255,255,int(28*fade/255)),
+                                outline=(255,220,155,fade),width=3)
+            # Small accent bar snaps across the card as the word lands.
+            bw=int(500*ease((q-.04)/.24))
+            d.rounded_rectangle((cx-bw//2,cy+116,cx+bw//2,cy+124),radius=4,
+                                fill=(255,213,137,fade))
+            centered(d,word,cy+28,font(76),(255,255,255,fade),2)
+            # Short flash + lateral streak at each individual word cue.
+            snap=math.exp(-max(0,q)*18)
+            if q < .18:
+                d.rectangle((0,0,W,H),fill=(255,255,255,int(95*snap)))
+                for line_y in (cy+24,cy+75,cy+126):
+                    d.line((0,line_y,W,line_y-24),fill=(255,255,255,int(110*snap)),width=4)
     elif idx==5:
         centered(d,"YOUR EUROPE ESCAPE",620,font(34),(255,220,155,int(255*p)))
         # Price card with animated reveal and accent underline.
