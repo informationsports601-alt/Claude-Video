@@ -1,26 +1,40 @@
 #!/usr/bin/env python3
-"""Stock-free procedural travel Reel renderer: Pillow frames + FFmpeg + synthesized audio."""
-import sys, subprocess, wave
+"""Stock-free procedural travel Reel renderer with kinetic typography and snap transitions."""
+import sys, subprocess, wave, math
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 W,H,FPS,DURATION=1080,1920,30,30
 SCENES=[
  (0,2,"EUROPE TOUR","7 DAYS • 6 NIGHTS","#10142f","#6b4a14"),
- (2,6,"ITALY","Rome • Florence • Venice","#35140d","#d47b38"),
- (6,10,"FRANCE","Paris • Lyon • Nice","#101b3c","#bd547a"),
- (10,14,"SWITZERLAND","Zurich • Lucerne • Interlaken","#0d2934","#4b91a8"),
+ (2,6,"ITALY","ROME • FLORENCE • VENICE","#35140d","#d47b38"),
+ (6,10,"FRANCE","PARIS • LYON • NICE","#101b3c","#bd547a"),
+ (10,14,"SWITZERLAND","ZURICH • LUCERNE • INTERLAKEN","#0d2934","#4b91a8"),
  (14,20,"WHAT'S INCLUDED","VISA  •  FLIGHT  •  HOTEL","#15110a","#70551c"),
- (20,25,"ONLY 199,999 BDT","EMI AVAILABLE • NO HIDDEN CHARGE","#071b12","#237b50"),
- (25,30,"BOOKING NOW","DM US TO BOOK  •  ShohorFly International","#10142f","#6b4a14"),
+ (20,25,"199,999 BDT","EMI AVAILABLE • NO HIDDEN CHARGE","#071b12","#237b50"),
+ (25,30,"BOOK YOUR TRIP","DM US TO BOOK","#10142f","#6b4a14"),
 ]
 FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-def font(size):
-    try: return ImageFont.truetype(FONT,size)
+REG="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+def font(size,bold=True):
+    try: return ImageFont.truetype(FONT if bold else REG,size)
     except OSError: return ImageFont.load_default()
 def clamp(x): return max(0.,min(1.,x))
 def ease(x):
     x=clamp(x); return 1-(1-x)**3
+def back(x):
+    x=clamp(x); c=1.70158
+    return 1+(c+1)*(x-1)**3+c*(x-1)**2
+def centered(draw,text,y,f,fill,stroke=0,stroke_fill=(0,0,0,180)):
+    b=draw.textbbox((0,0),text,font=f,stroke_width=stroke)
+    draw.text(((W-(b[2]-b[0]))/2,y),text,font=f,fill=fill,stroke_width=stroke,stroke_fill=stroke_fill)
+def rounded_label(draw,text,y,progress,fill=(255,255,255,24),outline=(255,220,150,190)):
+    f=font(28); b=draw.textbbox((0,0),text,font=f); tw=b[2]-b[0]
+    width=min(900,tw+74); width=int(width*ease(progress))
+    if width<4:return
+    x=(W-width)//2
+    draw.rounded_rectangle((x,y,x+width,y+66),radius=28,fill=fill,outline=outline,width=2)
+    if progress>.3: centered(draw,text,y+17,f,(255,232,185,int(255*ease((progress-.3)/.7))))
 def frame(n):
     t=n/FPS
     idx=max(i for i,s in enumerate(SCENES) if s[0]<=t)
@@ -30,35 +44,75 @@ def frame(n):
     yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
     grad=yy[...,None]/H
     arr=top*(1-grad)+bot*grad
-    for j in range(3):
-        cx=W*(.25+.5*(.5+.5*np.sin(t*.42+j*2.1)))
-        cy=H*(.3+.35*np.cos(t*.31+j*1.7))
-        glow=np.exp(-((xx-cx)**2+(yy-cy)**2)/(2*(360+80*j)**2))[...,None]
-        arr+=glow*np.array([75,65,45],dtype=np.float32)
-    grain=np.random.default_rng(n//2).normal(0,2.2,(H,W,1))
+    for j in range(4):
+        cx=W*(.25+.5*(.5+.5*np.sin(t*.48+j*2.1)))
+        cy=H*(.3+.35*np.cos(t*.34+j*1.7))
+        glow=np.exp(-((xx-cx)**2+(yy-cy)**2)/(2*(330+65*j)**2))[...,None]
+        arr+=glow*np.array([70,62,48],dtype=np.float32)
+    grain=np.random.default_rng(n//2).normal(0,2.0,(H,W,1))
     arr=np.clip(arr+grain,0,255).astype(np.uint8)
     im=Image.fromarray(arr,"RGB").convert("RGBA")
     d=ImageDraw.Draw(im,"RGBA")
-    # subtle moving orbit lines and animated particles
-    for k in range(9):
-        x=int((k*149+t*42)%W); y=int((k*227+t*67)%H)
-        d.ellipse((x-3,y-3,x+3,y+3),fill=(255,232,180,100))
-    # scene transition crossfade
-    alpha=ease(local/.48)
-    ytitle=790+int((1-alpha)*115)
-    title_size=112 if idx not in (4,5) else 86
-    f=font(title_size)
-    while d.textbbox((0,0),title,font=f,stroke_width=2)[2]>980 and title_size>42:
-        title_size-=4; f=font(title_size)
-    bbox=d.textbbox((0,0),title,font=f,stroke_width=2)
-    d.text(((W-(bbox[2]-bbox[0]))/2,ytitle),title,font=f,fill=(255,255,255,int(255*alpha)),stroke_width=2,stroke_fill=(0,0,0,150))
-    sf=font(48)
-    sb=d.textbbox((0,0),sub,font=sf,stroke_width=1)
-    d.text(((W-(sb[2]-sb[0]))/2,970),sub,font=sf,fill=(245,211,145,int(255*alpha)),stroke_width=1,stroke_fill=(0,0,0,150))
-    # animated accent bar
-    bar=int(500*ease((local-.55)/.7))
-    d.rounded_rectangle((W//2-bar//2,1080,W//2+bar//2,1092),radius=6,fill=(232,190,96,230))
-    d.text((70,1780),"SHOHORFLY INTERNATIONAL",font=font(34),fill=(255,255,255,170))
+    # Moving diagonal light streaks and floating particles.
+    for k in range(12):
+        x=int((k*137+t*115)% (W+180))-90
+        y=int((k*211+t*42)%H)
+        d.ellipse((x-3,y-3,x+3,y+3),fill=(255,232,180,115))
+        if k%3==0:
+            d.line((x-90,y+55,x+90,y-55),fill=(255,255,255,22),width=2)
+    # Snap transition: rapid scale pulse, white flash and lateral whip streaks.
+    snap=math.exp(-local*15)
+    if local<.42:
+        flash=int(150*math.exp(-local*13))
+        d.rectangle((0,0,W,H),fill=(255,255,255,flash))
+        for k in range(8):
+            yy0=250+k*190
+            d.line((0,yy0,W,yy0-45),fill=(255,255,255,int(100*snap)),width=3)
+    # Subtle framing grid and edge vignette.
+    for x in (70,1010):
+        d.line((x,250,x,1660),fill=(255,255,255,20),width=2)
+    d.rounded_rectangle((34,210,1046,1690),radius=38,outline=(255,255,255,24),width=2)
+    # Small top category tag.
+    rounded_label(d,"SHOHORFLY  /  EUROPE COLLECTION",300,local/.45)
+    # Scene-specific text templates.
+    p=ease((local-.08)/.62)
+    title_y=735+int((1-back((local-.03)/.55))*115)
+    if idx==0:
+        centered(d,"YOUR NEXT STORY STARTS HERE",620,font(27),(255,220,155,int(255*p)))
+        centered(d,title,760,font(112),(255,255,255,int(255*p)),3)
+        centered(d,sub,930,font(43),(255,225,170,int(255*p)))
+    elif idx in (1,2,3):
+        # Oversized editorial number, country title and compact destination pill.
+        centered(d,f"0{idx}",590,font(230),(255,255,255,22))
+        centered(d,title,title_y,font(120),(255,255,255,int(255*p)),3)
+        rounded_label(d,sub,930,(local-.3)/.55)
+    elif idx==4:
+        centered(d,"THE DETAILS THAT MATTER",650,font(30),(255,220,155,int(255*p)))
+        centered(d,"ALL IN ONE",770,font(92),(255,255,255,int(255*p)),2)
+        rounded_label(d,sub,940,(local-.25)/.6,fill=(255,255,255,32))
+    elif idx==5:
+        centered(d,"YOUR EUROPE ESCAPE",620,font(34),(255,220,155,int(255*p)))
+        # Price card with animated reveal and accent underline.
+        cardw=int(900*ease((local-.05)/.55))
+        d.rounded_rectangle(((W-cardw)//2,735,(W+cardw)//2,1095),radius=36,fill=(0,0,0,65),outline=(238,197,111,190),width=3)
+        centered(d,title,820,font(100),(255,255,255,int(255*p)),2)
+        rounded_label(d,sub,1000,(local-.55)/.55)
+    else:
+        centered(d,"READY WHEN YOU ARE",650,font(32),(255,220,155,int(255*p)))
+        centered(d,title,780,font(94),(255,255,255,int(255*p)),2)
+        rounded_label(d,sub,950,(local-.35)/.55)
+    # Kinetic accent bar: grows, then snaps to full width.
+    bar=int(570*ease((local-.62)/.38))
+    d.rounded_rectangle((W//2-bar//2,1165,W//2+bar//2,1177),radius=6,fill=(238,197,111,235))
+    # Bottom CTA / brand footer with a moving indicator.
+    d.text((70,1580),"SHOHORFLY INTERNATIONAL",font=font(30),fill=(255,255,255,210))
+    d.text((70,1630),"TRAVEL MORE. FEEL MORE.",font=font(19,False),fill=(255,225,175,170))
+    dotx=890+int(70*math.sin(t*4))
+    d.ellipse((dotx,1590,dotx+12,1602),fill=(255,218,140,220))
+    # Micro shake on the first frames of every scene, like a snap cut.
+    if local<.16:
+        dx=int(math.sin(local*95)*snap*9)
+        im=im.transform((W,H),Image.Transform.AFFINE,(1,0,dx,0,1,0),resample=Image.Resampling.BICUBIC)
     return im.convert("RGB")
 def render(f0,f1,out,width=W,height=H):
     p=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{width}x{height}","-r",str(FPS),"-i","-","-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p",out],stdin=subprocess.PIPE)
@@ -90,5 +144,3 @@ if __name__=="__main__":
     if sys.argv[1]=="audio": audio()
     elif sys.argv[1]=="seg": render(int(sys.argv[2]),int(sys.argv[3]),sys.argv[4])
     elif sys.argv[1]=="still": frame(int(sys.argv[2])).save(sys.argv[3])
-
-# CI trigger: render this stock-free procedural animation on main pushes.
