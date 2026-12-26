@@ -115,6 +115,7 @@ def frame(n):
                 d.rectangle((0,0,W,H),fill=(255,255,255,int(95*snap)))
                 for line_y in (cy+24,cy+75,cy+126):
                     d.line((0,line_y,W,line_y-24),fill=(255,255,255,int(110*snap)),width=4)
+            im = draw_keyword_visual(im, word, q, local)
     elif idx==5:
         centered(d,"YOUR EUROPE ESCAPE",620,font(34),(255,220,155,int(255*p)))
         # Price card with animated reveal and accent underline.
@@ -139,6 +140,41 @@ def frame(n):
         dx=int(math.sin(local*95)*snap*9)
         im=im.transform((W,H),Image.Transform.AFFINE,(1,0,dx,0,1,0),resample=Image.Resampling.BICUBIC)
     return im.convert("RGB")
+def draw_keyword_visual(im, word, progress, local):
+    """Draw an animated illustrated overlay for a spoken keyword cue."""
+    if progress <= 0 or progress >= 1.8: return im
+    p = clamp(progress / 0.22)
+    alpha = int(255 * min(1.0, p) * (1.0 if progress < 1.45 else clamp((1.8-progress)/.35)))
+    scale = 0.72 + 0.28 * ease(progress / .22)
+    cw, ch = int(390*scale), int(230*scale)
+    layer = Image.new('RGBA', (cw, ch), (0,0,0,0))
+    q = ImageDraw.Draw(layer, 'RGBA')
+    gold=(255,216,140,alpha); white=(255,255,255,alpha)
+    dark=(14,25,48,int(alpha*.92))
+    q.rounded_rectangle((8,8,cw-8,ch-8), radius=28, fill=dark, outline=gold, width=4)
+    if word == 'VISA':
+        q.rounded_rectangle((cw*.19,ch*.18,cw*.57,ch*.82), radius=15, fill=(27,83,91,alpha), outline=gold, width=4)
+        q.ellipse((cw*.30,ch*.29,cw*.46,ch*.53), outline=gold, width=3)
+        q.arc((cw*.32,ch*.30,cw*.44,ch*.51), 0, 300, fill=gold, width=3)
+        q.rounded_rectangle((cw*.63,ch*.28,cw*.88,ch*.68), radius=10, outline=white, width=3)
+        q.ellipse((cw*.66,ch*.34,cw*.85,ch*.63), outline=(255,105,105,alpha), width=5)
+        q.text((cw*.69,ch*.43),'VISA',font=font(max(18,int(23*scale))),fill=(255,125,125,alpha))
+    elif word == 'FLIGHT':
+        cy=ch*.47
+        q.line((cw*.12,cy+35,cw*.38,cy+35), fill=(255,255,255,int(alpha*.45)), width=4)
+        q.line((cw*.08,cy+52,cw*.30,cy+52), fill=(255,255,255,int(alpha*.3)), width=3)
+        q.polygon([(cw*.20,cy),(cw*.48,cy-10),(cw*.62,cy-72),(cw*.69,cy-72),(cw*.66,cy-8),(cw*.88,cy+8),(cw*.90,cy+25),(cw*.65,cy+20),(cw*.62,cy+62),(cw*.55,cy+62),(cw*.48,cy+22),(cw*.20,cy+17)], fill=white)
+    elif word == 'HOTEL':
+        x0,y0,x1,y1=cw*.30,ch*.18,cw*.72,ch*.82
+        q.rounded_rectangle((x0,y0,x1,y1), radius=8, fill=(42,65,91,alpha), outline=gold, width=4)
+        for row in range(3):
+            for col in range(3):
+                x=x0+22+col*37; y=y0+20+row*43
+                q.rectangle((x,y,x+17,y+22), fill=(255,224,157,int(alpha*.9)))
+        q.rectangle((cw*.46,ch*.63,cw*.56,ch*.82), fill=(12,24,43,alpha), outline=gold, width=2)
+        q.text((cw*.39,ch*.05),'HOTEL',font=font(max(16,int(20*scale))),fill=white)
+    im.alpha_composite(layer, (int((W-cw)/2), 1270))
+    return im
 def render(f0,f1,out,width=W,height=H):
     p=subprocess.Popen(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{width}x{height}","-r",str(FPS),"-i","-","-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p",out],stdin=subprocess.PIPE)
     for n in range(f0,f1):
