@@ -172,7 +172,7 @@ def apply_voice_synced_overlays(frame, time_sec, cues=None):
                             outline=(115,220,255,alpha),width=4)
         radius = int(min(cw,ch)*.27)
         _draw_icon(d, cue.get("kind","TOUR"), cx, cy-int(ch*.10), radius, alpha)
-        label = str(style.get("label", cue.get("label", cue.get("kind","TRAVEL")))).upper()
+        label = str(cue.get("label", cue.get("kind", "TRAVEL"))).upper()
         f = _font(max(18,int(w*.034*scale)))
         box = d.textbbox((0,0),label,font=f)
         d.text((cx-(box[2]-box[0])//2, y0+int(ch*.72)),label,
