@@ -1,4 +1,4 @@
-name: Render Animated Instagram Reel
+name: Render Animated Instagram Reels
 on:
   push:
     branches: [main]
@@ -8,7 +8,9 @@ on:
       - 'pixabay_client.py'
       - 'coverr_client.py'
       - 'snap_overlay.py'
-      - 'voice_timeline.json'
+      - 'voiceover.py'
+      - 'voiceover_bn.txt'
+      - 'voiceover_en.txt'
       - 'requirements.txt'
       - 'README.md'
       - '.github/workflows/render-animated-reel.yml'
@@ -18,7 +20,11 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [bn, en]
     steps:
       - uses: actions/checkout@v4
       - name: Install FFmpeg and fonts
@@ -31,22 +37,19 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
       - name: Validate Python syntax
-        run: python -m py_compile reel.py render4k.py pixabay_client.py coverr_client.py snap_overlay.py
+        run: python -m py_compile reel.py render4k.py pixabay_client.py coverr_client.py snap_overlay.py voiceover.py
+      - name: Generate native female voiceover and word timestamps (no API key)
+        run: |
+          mkdir -p outputs
+          python voiceover.py --language ${{ matrix.language }}
+          cp voice_timeline.json outputs/voice_timeline_${{ matrix.language }}.json
       - name: Download Pixabay stock footage
         continue-on-error: true
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: |
           mkdir -p assets/pixabay
-          python pixabay_client.py \
-            --query "Europe travel city" \
-            --query "Italy street travel" \
-            --query "Paris France landmark" \
-            --query "Swiss Alps mountains" \
-            --query "airplane flying clouds" \
-            --query "luxury hotel room" \
-            --per-query 1 \
-            --output assets/pixabay
+          python pixabay_client.py --query "Europe travel city" --query "Italy street travel" --query "Paris France landmark" --query "Swiss Alps mountains" --query "airplane flying clouds" --query "luxury hotel room" --per-query 1 --output assets/pixabay
       - name: Download Coverr footage if Pixabay has no clips
         if: always()
         continue-on-error: true
@@ -57,33 +60,16 @@ jobs:
             echo "Pixabay footage found; Coverr fallback not needed."
           else
             mkdir -p assets/coverr
-            python coverr_client.py \
-              --query "Europe travel city" \
-              --query "Italy street travel" \
-              --query "Paris France landmark" \
-              --query "Swiss Alps mountains" \
-              --query "airplane flying clouds" \
-              --query "luxury hotel room" \
-              --per-query 1 \
-              --output assets/coverr
+            python coverr_client.py --query "Europe travel city" --query "Italy street travel" --query "Paris France landmark" --query "Swiss Alps mountains" --query "airplane flying clouds" --query "luxury hotel room" --per-query 1 --output assets/coverr
           fi
-      - name: Select visual fallback when stock footage is unavailable
-        if: always()
+      - name: Render Reel and mix voiceover with soundtrack
         run: |
-          if find assets/pixabay assets/coverr -maxdepth 1 -name '*.mp4' -print -quit 2>/dev/null | grep -q .; then
-            echo "Stock footage found from Pixabay or Coverr; script-timed snap overlays remain available."
-          else
-            echo "No stock footage found. Continue with built-in animated snap overlays."
-          fi
-      - name: Render animated video and soundtrack
-        run: |
-          mkdir -p outputs
           python reel.py audio
-          python reel.py seg 0 900 outputs/europe_1080_silent.mp4
-          ffmpeg -y -loglevel error -i outputs/europe_1080_silent.mp4 -i audio.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart outputs/europe_animated_reel.mp4
+          python reel.py seg 0 900 outputs/europe_${{ matrix.language }}_silent.mp4
+          ffmpeg -y -loglevel error -i outputs/europe_${{ matrix.language }}_silent.mp4 -i outputs/voiceover_${{ matrix.language }}.mp3 -i audio.wav -filter_complex "[1:a]volume=1.0[voice];[2:a]volume=0.16[music];[voice][music]amix=inputs=2:duration=first:dropout_transition=2[a]" -map 0:v:0 -map "[a]" -c:v copy -c:a aac -b:a 192k -t 30 -movflags +faststart outputs/shohorfly_europe_${{ matrix.language }}_voiceover.mp4
       - name: Validate final MP4
         run: |
-          ffprobe -v error -show_entries format=duration:stream=codec_type,width,height -of json outputs/europe_animated_reel.mp4 > outputs/probe.json
+          ffprobe -v error -show_entries format=duration:stream=codec_type,width,height -of json outputs/shohorfly_europe_${{ matrix.language }}_voiceover.mp4 > outputs/probe.json
           python - <<'PY'
           import json
           d=json.load(open('outputs/probe.json'))
@@ -94,24 +80,12 @@ jobs:
           assert a and 29.5 <= duration <= 30.5, d
           print(f"VALID: {duration:.2f}s, 1080x1920, audio={a}")
           PY
-      - name: Upload final Reel
+      - name: Upload finished voiceover Reel
         uses: actions/upload-artifact@v4
         with:
-          name: shohorfly-europe-animated-reel
-          path: outputs/europe_animated_reel.mp4
+          name: shohorfly-europe-${{ matrix.language }}-voiceover-reel
+          path: |
+            outputs/shohorfly_europe_${{ matrix.language }}_voiceover.mp4
+            outputs/voice_timeline_${{ matrix.language }}.json
           if-no-files-found: error
-          retention-days: 7
-      - name: Upload downloaded Pixabay footage
-        uses: actions/upload-artifact@v4
-        with:
-          name: pixabay-stock-footage
-          path: assets/pixabay/
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Upload downloaded Coverr footage
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverr-stock-footage
-          path: assets/coverr/
-          if-no-files-found: ignore
           retention-days: 7
