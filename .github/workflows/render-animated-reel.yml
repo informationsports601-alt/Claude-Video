@@ -34,6 +34,7 @@ jobs:
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: |
+          mkdir -p assets/pixabay
           python pixabay_client.py \
             --query "Europe travel city" \
             --query "Italy street travel" \
@@ -66,10 +67,10 @@ jobs:
       - name: Select visual fallback when stock footage is unavailable
         if: always()
         run: |
-          if [ -s assets/pixabay/manifest.json ]; then
-            echo "Pixabay footage downloaded; procedural snap overlays remain available for script cues."
+          if find assets/pixabay assets/coverr -maxdepth 1 -name '*.mp4' -print -quit 2>/dev/null | grep -q .; then
+            echo "Stock footage found from Pixabay or Coverr; script-timed snap overlays remain available."
           else
-            echo "No Pixabay clips available. Continue with built-in animated snap overlays."
+            echo "No stock footage found. Continue with built-in animated snap overlays."
           fi
       - name: Render animated video and soundtrack
         run: |
@@ -102,7 +103,7 @@ jobs:
         with:
           name: pixabay-stock-footage
           path: assets/pixabay/
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 7
 
       - name: Upload downloaded Coverr footage
