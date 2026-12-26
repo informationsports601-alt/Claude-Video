@@ -8,6 +8,7 @@ on:
       - 'pixabay_client.py'
       - 'coverr_client.py'
       - 'snap_overlay.py'
+      - 'voice_timeline.json'
       - 'requirements.txt'
       - 'README.md'
       - '.github/workflows/render-animated-reel.yml'
