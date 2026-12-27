@@ -28,6 +28,17 @@ The Reel includes animated titles and subtitles, graphic cards/icons, kinetic ac
 - Separate Bangla and English MP4 artifacts.
 - Optional 4K renderer: `render4k.py` (CPU intensive).
 
+## Reusable animated graphic cards
+- `overlay_cards.py` renders reusable destination/service cards (ticket, glass-panel and route-inspired visual language) with per-category accent palettes, icon, animated progress track, glow, snap-in and speed-line effects.
+- `snap_overlay.py` triggers these cards from the exact Bangla/English voice word timestamps. Add aliases in `motion_config.json`; adjust card position, scale, timing and effects there.
+- The cards are Pillow overlays composited by the existing FFmpeg renderer, so the workflow stays compatible with the Linux Actions runner and does not require Adobe After Effects or a WebGL/GPU runtime.
+
+### Uploaded animation toolkits reviewed
+- Claude Animation Base uses p5.js/p5.brush plus Puppeteer/Chrome to render hand-painted 2D character animation clips; it is a separate renderer and can be added later as an optional illustrated clip source.
+- After Effects MCP requires Adobe After Effects 2022+ and its desktop bridge, so it cannot run inside this cloud render job or on an Android-only setup.
+- React Postprocessing and React Three Rapier are React Three.js/WebGL libraries; they require a separate browser-based 3D scene/app and are not direct dependencies of this Pillow/FFmpeg pipeline.
+- These projects are not copied wholesale into the production repo: only the compatible animated-card capability is integrated here, avoiding unused desktop/GPU stacks and unnecessary dependency weight. Their original licenses remain with their respective upstream projects.
+
 ## GitHub Actions
 Push to `main` or use **Actions → Render Animated Instagram Reels → Run workflow**. The workflow validates Python syntax, downloads stock footage, requires at least one valid clip, renders both language variants, validates the MP4 dimensions/duration/audio, and uploads the finished MP4s as artifacts.
 
