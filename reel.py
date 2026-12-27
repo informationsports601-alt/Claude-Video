@@ -7,13 +7,13 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 W,H,FPS,DURATION=1080,1920,30,30
 SCENES=[
- (0,2,"EUROPE TOUR","7 DAYS • 6 NIGHTS","#10142f","#6b4a14"),
- (2,6,"ITALY","ROME • FLORENCE • VENICE","#35140d","#d47b38"),
- (6,10,"FRANCE","PARIS • LYON • NICE","#101b3c","#bd547a"),
- (10,14,"SWITZERLAND","ZURICH • LUCERNE • INTERLAKEN","#0d2934","#4b91a8"),
- (14,20,"WHAT'S INCLUDED","VISA  •  FLIGHT  •  HOTEL","#15110a","#70551c"),
- (20,25,"199,999 BDT","EMI AVAILABLE • NO HIDDEN CHARGE","#071b12","#237b50"),
- (25,30,"BOOK YOUR TRIP","DM US TO BOOK","#10142f","#6b4a14"),
+ (0,2,"BANGKOK ESCAPE","THAILAND • CITY & CULTURE","#10142f","#6b4a14"),
+ (2,6,"CITY LIGHTS","BANGKOK AFTER DARK","#35140d","#d47b38"),
+ (6,10,"RIVER VIEWS","CHAO PHRAYA • WAT ARUN","#101b3c","#bd547a"),
+ (10,14,"LOCAL DISCOVERY","MARKETS • STREET FOOD","#0d2934","#4b91a8"),
+ (14,20,"MAKE IT YOURS","CITY  •  RIVER  •  FOOD","#15110a","#70551c"),
+ (20,25,"YOUR NEXT TRIP","ASK FOR CURRENT PACKAGE DETAILS","#071b12","#237b50"),
+ (25,30,"PLAN YOUR TRIP","DM SHOHORFLY INTERNATIONAL","#10142f","#6b4a14"),
 ]
 FONT="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 REG="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
@@ -122,7 +122,7 @@ def frame(n):
         # Three separate word cards: each pops in on its own beat with a snap flash.
         # The staggered timing makes the visual sequence easy to align to narration:
         # VISA -> FLIGHT -> HOTEL.
-        items=[("VISA",.25),("FLIGHT",1.65),("HOTEL",3.05)]
+        items=[("CITY",.25),("RIVER",1.65),("FOOD",3.05)]
         for word, cue in items:
             q=local-cue
             if q < 0: continue
