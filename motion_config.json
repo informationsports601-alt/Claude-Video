@@ -1,37 +1,197 @@
 {
-  "version": 1,
+  "version": 2,
   "overlay": {
-    "duration": 1.25, "enter_seconds": 0.24, "exit_seconds": 0.24,
-    "slide_height_ratio": 0.075, "bounce_strength": 0.13,
-    "card_width_ratio": 0.60, "card_height_ratio": 0.205,
-    "glow_enabled": true, "flash_enabled": true, "speed_lines_enabled": true,
+    "duration": 1.25,
+    "enter_seconds": 0.24,
+    "exit_seconds": 0.24,
+    "slide_height_ratio": 0.075,
+    "bounce_strength": 0.13,
+    "card_width_ratio": 0.72,
+    "card_height_ratio": 0.145,
+    "glow_enabled": true,
+    "flash_enabled": true,
+    "speed_lines_enabled": true,
     "max_simultaneous": 2,
     "styles": {
-      "VISA": {"label":"VISA","accent":[104,220,255]},
-      "FLIGHT": {"label":"FLIGHT","accent":[255,205,120]},
-      "HOTEL": {"label":"HOTEL","accent":[150,230,190]},
-      "BEACH": {"label":"BEACH","accent":[70,210,230]},
-      "FOOD": {"label":"FOOD","accent":[255,170,105]},
-      "TOUR": {"label":"TOUR","accent":[255,210,130]}
-    }
+      "VISA": {
+        "label": "VISA",
+        "accent": [
+          105,
+          215,
+          255
+        ],
+        "layout": "ticket"
+      },
+      "FLIGHT": {
+        "label": "FLIGHT",
+        "accent": [
+          255,
+          204,
+          125
+        ],
+        "layout": "boarding-pass"
+      },
+      "HOTEL": {
+        "label": "HOTEL",
+        "accent": [
+          145,
+          232,
+          188
+        ],
+        "layout": "glass"
+      },
+      "FOOD": {
+        "label": "FOOD",
+        "accent": [
+          255,
+          165,
+          105
+        ],
+        "layout": "glass"
+      },
+      "CITY": {
+        "label": "CITY",
+        "accent": [
+          160,
+          190,
+          255
+        ],
+        "layout": "route"
+      },
+      "BEACH": {
+        "label": "BEACH",
+        "accent": [
+          80,
+          220,
+          230
+        ],
+        "layout": "glass"
+      },
+      "TOUR": {
+        "label": "TOUR",
+        "accent": [
+          255,
+          210,
+          135
+        ],
+        "layout": "ticket"
+      },
+      "BOOKING": {
+        "label": "BOOKING",
+        "accent": [
+          255,
+          205,
+          125
+        ],
+        "layout": "ticket"
+      },
+      "DISCOUNT": {
+        "label": "OFFER",
+        "accent": [
+          255,
+          145,
+          145
+        ],
+        "layout": "glass"
+      }
+    },
+    "center_y_ratio": 0.7
   },
   "sfx": {
-    "enabled": true, "seed": 41, "master_gain": 0.82,
-    "whoosh": {"duration":0.18,"gain":0.42},
-    "pop": {"duration":0.12,"start_hz":105,"end_hz":63,"gain":0.34,"decay":34},
-    "tick": {"delay":0.035,"duration":0.045,"frequency":1850,"gain":0.12,"decay":95}
+    "enabled": true,
+    "seed": 41,
+    "master_gain": 0.82,
+    "whoosh": {
+      "duration": 0.18,
+      "gain": 0.42
+    },
+    "pop": {
+      "duration": 0.12,
+      "start_hz": 105,
+      "end_hz": 63,
+      "gain": 0.34,
+      "decay": 34
+    },
+    "tick": {
+      "delay": 0.035,
+      "duration": 0.045,
+      "frequency": 1850,
+      "gain": 0.12,
+      "decay": 95
+    }
   },
   "keywords": {
-    "EMI":["emi","installment","কিস্তি","ইএমআই"],
-    "PAYMENT":["payment","pay","পেমেন্ট","পরিশোধ"],
-    "DISCOUNT":["discount","offer","sale","ছাড়","ছাড়","অফার"],
-    "BOOKING":["booking","reservation","book now","বুকিং","রিজার্ভেশন"],
-    "AIRPORT":["airport","টার্মিনাল","এয়ারপোর্ট","এয়ারপোর্ট"],
-    "VISA":["visa","ভিসা","passport","পাসপোর্ট"],
-    "FLIGHT":["flight","airplane","plane","ফ্লাইট","বিমান"],
-    "HOTEL":["hotel","resort","হোটেল","রিসোর্ট"],
-    "BEACH":["beach","sea","ocean","সমুদ্র","সৈকত"],
-    "FOOD":["food","restaurant","খাবার","রেস্টুরেন্ট"],
-    "TOUR":["tour","travel","trip","ভ্রমণ","ট্যুর"]
+    "EMI": [
+      "emi",
+      "installment",
+      "কিস্তি",
+      "ইএমআই"
+    ],
+    "PAYMENT": [
+      "payment",
+      "pay",
+      "পেমেন্ট",
+      "পরিশোধ"
+    ],
+    "DISCOUNT": [
+      "discount",
+      "offer",
+      "sale",
+      "ছাড়",
+      "ছাড়",
+      "অফার"
+    ],
+    "BOOKING": [
+      "booking",
+      "reservation",
+      "book now",
+      "বুকিং",
+      "রিজার্ভেশন"
+    ],
+    "AIRPORT": [
+      "airport",
+      "টার্মিনাল",
+      "এয়ারপোর্ট",
+      "এয়ারপোর্ট"
+    ],
+    "VISA": [
+      "visa",
+      "ভিসা",
+      "passport",
+      "পাসপোর্ট"
+    ],
+    "FLIGHT": [
+      "flight",
+      "airplane",
+      "plane",
+      "ফ্লাইট",
+      "বিমান"
+    ],
+    "HOTEL": [
+      "hotel",
+      "resort",
+      "হোটেল",
+      "রিসোর্ট"
+    ],
+    "BEACH": [
+      "beach",
+      "sea",
+      "ocean",
+      "সমুদ্র",
+      "সৈকত"
+    ],
+    "FOOD": [
+      "food",
+      "restaurant",
+      "খাবার",
+      "রেস্টুরেন্ট"
+    ],
+    "TOUR": [
+      "tour",
+      "travel",
+      "trip",
+      "ভ্রমণ",
+      "ট্যুর"
+    ]
   }
 }
