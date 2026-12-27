@@ -30,7 +30,9 @@ def draw_animated_card(base, cue, elapsed, enter, fade, scale, index,
     w, h = base.size
     kind = str(cue.get("kind", "TOUR")).upper()
     label = str(cue.get("label", kind)).upper()
-    accent = tuple(ACCENTS.get(kind, (255, 210, 135)))
+    style = config.get("styles", {}).get(kind, {})
+    accent = tuple(style.get("accent", ACCENTS.get(kind, (255, 210, 135))))
+    layout = style.get("layout", "glass")
     alpha = int(242 * fade)
     width_ratio = float(config.get("card_width_ratio", .72))
     height_ratio = float(config.get("card_height_ratio", .145))
@@ -78,15 +80,30 @@ def draw_animated_card(base, cue, elapsed, enter, fade, scale, index,
     dot_r = 7
     d.ellipse((px-dot_r,track_y-3,px+dot_r,track_y+11),
               fill=(255,255,255,alpha))
-    # Ticket-style corner notches and a dashed travel route.
-    notch = int(ch*.075)
-    for nx in (x0+int(cw*.39), x0+int(cw*.41)):
-        d.ellipse((nx-notch,y0-notch,nx+notch,y0+notch),fill=(0,0,0,0))
-    route_y = y0 + int(ch*.22)
-    for k in range(5):
-        xx = x0 + int(cw*.48) + k*int(cw*.075)
-        d.ellipse((xx,route_y,xx+5,route_y+5),
-                  fill=(accent[0],accent[1],accent[2],int(alpha*.65)))
+    # Layout variants: perforated ticket, boarding pass, or destination route.
+    if layout in ("ticket", "boarding-pass"):
+        seam_x = x0 + int(cw*.39)
+        for sy in range(y0+18, y0+ch-12, 18):
+            d.line((seam_x,sy,seam_x,sy+8),fill=(255,255,255,int(alpha*.35)),width=2)
+        if layout == "boarding-pass":
+            d.text((x0+int(cw*.47),y0+int(ch*.18)),"SHOHORFLY",font=font_factory(max(12,int(w*.014))),
+                   fill=(accent[0],accent[1],accent[2],int(alpha*.9)))
+    elif layout == "route":
+        route_y = y0 + int(ch*.24)
+        route_x0, route_x1 = x0+int(cw*.47), x0+cw-34
+        d.line((route_x0,route_y,route_x1,route_y+int(ch*.12)),
+               fill=(accent[0],accent[1],accent[2],int(alpha*.7)),width=3)
+        for rx,ry in ((route_x0,route_y),(route_x1,route_y+int(ch*.12))):
+            d.ellipse((rx-7,ry-7,rx+7,ry+7),fill=(255,255,255,alpha),
+                      outline=(accent[0],accent[1],accent[2],alpha),width=3)
+    else:
+        # Glass cards use a fine top-edge highlight and floating micro-dots.
+        d.line((x0+cw*.48,y0+18,x0+cw-28,y0+18),
+               fill=(255,255,255,int(alpha*.25)),width=2)
+        for k in range(4):
+            xx=x0+int(cw*.50)+k*int(cw*.075)
+            d.ellipse((xx,y0+int(ch*.22),xx+5,y0+int(ch*.22)+5),
+                      fill=(accent[0],accent[1],accent[2],int(alpha*.65)))
     # Entry flash and speed lines are brief and optional.
     if bool(config.get("flash_enabled", True)) and elapsed < .075:
         flash = int(55*(1-elapsed/.075))
