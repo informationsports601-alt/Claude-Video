@@ -51,3 +51,7 @@ python snap_sfx.py --timeline voice_timeline.json --output outputs/snap_sfx_bn.w
 python reel.py audio
 python reel.py seg 0 900 outputs/europe_bn_silent.mp4
 ```
+
+## Automated Reel Rendering
+
+The GitHub Actions workflow `.github/workflows/render-animated-reel.yml` runs on relevant changes to the main branch and can also be started manually from the Actions tab.
