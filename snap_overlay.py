@@ -136,61 +136,29 @@ def _draw_icon(draw, kind, cx, cy, r, alpha):
         draw.ellipse((cx-r*.52,cy-r*.52,cx+r*.52,cy+r*.52),outline=white,width=sw)
 
 def apply_voice_synced_overlays(frame, time_sec, cues=None):
-    """Animate keyword cards exactly on the spoken word: slide, overshoot, glow, flash and exit."""
+    """Composite reusable animated graphic cards at exact spoken-word timestamps."""
     import math
+    from overlay_cards import draw_animated_card
     cues = load_cues() if cues is None else cues
-    duration = float(OVERLAY_CONFIG.get("duration", 1.05))
+    duration = float(OVERLAY_CONFIG.get("duration", 1.25))
     active = [c for c in cues if -0.025 <= float(time_sec)-float(c.get("start", 0)) <= duration]
     if not active:
         return frame
     base = frame.convert("RGBA")
-    w, h = base.size
-    for index, cue in enumerate(active[-int(OVERLAY_CONFIG.get("max_simultaneous", 2)):]):
+    max_cards = max(1, int(OVERLAY_CONFIG.get("max_simultaneous", 2)))
+    for index, cue in enumerate(active[-max_cards:]):
         elapsed = max(0.0, float(time_sec)-float(cue["start"]))
-        fade_out = max(0.0, min(1.0, (1.05-elapsed)/.24))
-        enter = min(1.0, elapsed/.24)
-        # Overshoot gives the card a punchy snap-in rather than a static fade.
-        bounce = 1.0 + .13 * math.sin(min(1.0, enter) * math.pi) * (1.0-enter)
+        enter_seconds = max(.08, float(OVERLAY_CONFIG.get("enter_seconds", .24)))
+        exit_seconds = max(.08, float(OVERLAY_CONFIG.get("exit_seconds", .24)))
+        fade_out = max(0.0, min(1.0, (duration-elapsed)/exit_seconds))
+        enter = min(1.0, elapsed/enter_seconds)
+        bounce_strength = float(OVERLAY_CONFIG.get("bounce_strength", .13))
+        bounce = 1.0 + bounce_strength * math.sin(enter*math.pi) * (1-enter)
         scale = (.66 + .34 * (1-(1-enter)**3)) * bounce
-        cw, ch = int(w*.60*scale), int(h*.205*scale)
-        layer = Image.new("RGBA", (w,h), (0,0,0,0))
-        d = ImageDraw.Draw(layer, "RGBA")
-        cx = w//2
-        cy = int(h*(.69 + index*.018))
-        # Slide upward from below while the card scales into place.
-        slide_y = int((1-enter) * h*float(OVERLAY_CONFIG.get("slide_height_ratio", .075)))
-        cy += slide_y
-        x0,y0 = cx-cw//2,cy-ch//2
-        alpha = int(238*fade_out)
-        # Soft outer glow and shadow make the overlay read over real footage.
-        glow_alpha = int(alpha*.20*(.5+.5*math.sin(elapsed*10)))
-        d.rounded_rectangle((x0-12,y0-12,x0+cw+12,y0+ch+12),radius=42,
-                            outline=(95,205,255,glow_alpha),width=12)
-        d.rounded_rectangle((x0+8,y0+13,x0+cw+8,y0+ch+13),radius=28,
-                            fill=(0,0,0,int(alpha*.58)))
-        d.rounded_rectangle((x0,y0,x0+cw,y0+ch),radius=28,
-                            fill=(5,18,40,int(alpha*.94)),
-                            outline=(115,220,255,alpha),width=4)
-        radius = int(min(cw,ch)*.27)
-        _draw_icon(d, cue.get("kind","TOUR"), cx, cy-int(ch*.10), radius, alpha)
-        label = str(cue.get("label", cue.get("kind", "TRAVEL"))).upper()
-        f = _font(max(18,int(w*.034*scale)))
-        box = d.textbbox((0,0),label,font=f)
-        d.text((cx-(box[2]-box[0])//2, y0+int(ch*.72)),label,
-               font=f,fill=(255,255,255,alpha))
-        # Animated underline sweeps in with the spoken keyword.
-        sweep = int(cw * min(1.0, max(0.0, elapsed/.20)))
-        d.rounded_rectangle((cx-sweep//2, y0+ch-13, cx+sweep//2, y0+ch-7),
-                            radius=3,fill=(255,198,112,alpha))
-        # White flash and speed lines are timed to the exact word boundary.
-        if elapsed < .075:
-            flash = int(82*(1-elapsed/.075))
-            d.rectangle((0,0,w,h),fill=(255,255,255,flash))
-        if elapsed < .17:
-            streak = int(155*(1-elapsed/.17))
-            for dy in (-34,0,34):
-                d.line((0,cy+dy,w,cy+dy-20),fill=(255,255,255,streak),width=4)
-        base = Image.alpha_composite(base,layer)
+        base = draw_animated_card(
+            base, cue, elapsed, enter, fade_out, scale, index,
+            OVERLAY_CONFIG, _draw_icon, _font
+        )
     return base
 
 def main():
