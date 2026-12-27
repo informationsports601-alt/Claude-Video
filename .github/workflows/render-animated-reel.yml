@@ -9,6 +9,7 @@ on:
       - 'coverr_client.py'
       - 'mixkit_client.py'
       - 'snap_overlay.py'
+      - 'overlay_cards.py'
       - 'snap_sfx.py'
       - 'motion_config.json'
       - 'voiceover.py'
@@ -40,7 +41,7 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
       - name: Validate Python syntax
-        run: python -m py_compile reel.py render4k.py pixabay_client.py coverr_client.py mixkit_client.py snap_overlay.py snap_sfx.py voiceover.py
+        run: python -m py_compile reel.py render4k.py pixabay_client.py coverr_client.py mixkit_client.py snap_overlay.py overlay_cards.py snap_sfx.py voiceover.py
       - name: Generate native female voiceover and word timestamps (no API key)
         run: |
           mkdir -p outputs
