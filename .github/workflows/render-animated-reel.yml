@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [bn, en]
+        language: [bn]
     steps:
       - uses: actions/checkout@v4
       - name: Install FFmpeg and fonts
@@ -53,14 +53,14 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: |
           mkdir -p assets/pixabay
-          python pixabay_client.py --query "Europe travel city" --query "Italy street travel" --query "Paris France landmark" --query "Swiss Alps mountains" --query "airplane flying clouds" --query "luxury hotel room" --per-query 1 --output assets/pixabay
+          python pixabay_client.py --query "Bangkok Thailand travel" --query "Wat Arun Bangkok" --query "Chao Phraya river Bangkok" --query "Bangkok night market" --query "Thai street food" --query "Bangkok skyline" --per-query 1 --output assets/pixabay
       - name: Download Coverr stock footage
         continue-on-error: true
         env:
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
         run: |
           mkdir -p assets/coverr
-          python coverr_client.py --query "Europe travel city" --query "Italy street travel" --query "Paris France landmark" --query "Swiss Alps mountains" --query "airplane flying clouds" --query "luxury hotel room" --per-query 1 --output assets/coverr
+          python coverr_client.py --query "Bangkok Thailand travel" --query "Wat Arun Bangkok" --query "Chao Phraya river Bangkok" --query "Bangkok night market" --query "Thai street food" --query "Bangkok skyline" --per-query 1 --output assets/coverr
       - name: Download Mixkit stock footage (optional direct MP4 URLs)
         continue-on-error: true
         env:
@@ -77,11 +77,11 @@ jobs:
       - name: Render Reel and mix voiceover with soundtrack
         run: |
           python reel.py audio
-          python reel.py seg 0 900 outputs/europe_${{ matrix.language }}_silent.mp4
-          ffmpeg -y -loglevel error -i outputs/europe_${{ matrix.language }}_silent.mp4 -i outputs/voiceover_${{ matrix.language }}.mp3 -i audio.wav -i outputs/snap_sfx_${{ matrix.language }}.wav -filter_complex "[1:a]volume=1.0[voice];[2:a]volume=0.16[music];[3:a]volume=0.62[snap];[voice][music][snap]amix=inputs=3:duration=first:dropout_transition=2[a]" -map 0:v:0 -map "[a]" -c:v copy -c:a aac -b:a 192k -t 30 -movflags +faststart outputs/shohorfly_europe_${{ matrix.language }}_voiceover.mp4
+          python reel.py seg 0 900 outputs/bangkok_${{ matrix.language }}_silent.mp4
+          ffmpeg -y -loglevel error -i outputs/bangkok_${{ matrix.language }}_silent.mp4 -i outputs/voiceover_${{ matrix.language }}.mp3 -i audio.wav -i outputs/snap_sfx_${{ matrix.language }}.wav -filter_complex "[1:a]volume=1.0[voice];[2:a]volume=0.16[music];[3:a]volume=0.62[snap];[voice][music][snap]amix=inputs=3:duration=first:dropout_transition=2[a]" -map 0:v:0 -map "[a]" -c:v copy -c:a aac -b:a 192k -t 30 -movflags +faststart outputs/shohorfly_bangkok_${{ matrix.language }}_voiceover.mp4
       - name: Validate final MP4
         run: |
-          ffprobe -v error -show_entries format=duration:stream=codec_type,width,height -of json outputs/shohorfly_europe_${{ matrix.language }}_voiceover.mp4 > outputs/probe.json
+          ffprobe -v error -show_entries format=duration:stream=codec_type,width,height -of json outputs/shohorfly_bangkok_${{ matrix.language }}_voiceover.mp4 > outputs/probe.json
           python - <<'PY'
           import json
           d=json.load(open('outputs/probe.json'))
@@ -95,9 +95,9 @@ jobs:
       - name: Upload finished voiceover Reel
         uses: actions/upload-artifact@v4
         with:
-          name: shohorfly-europe-${{ matrix.language }}-voiceover-reel
+          name: shohorfly-bangkok-${{ matrix.language }}-voiceover-reel
           path: |
-            outputs/shohorfly_europe_${{ matrix.language }}_voiceover.mp4
+            outputs/shohorfly_bangkok_${{ matrix.language }}_voiceover.mp4
             outputs/voice_timeline_${{ matrix.language }}.json
           if-no-files-found: error
           retention-days: 7
