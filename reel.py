@@ -103,7 +103,7 @@ def frame(n):
         d.line((x,250,x,1660),fill=(255,255,255,20),width=2)
     d.rounded_rectangle((34,210,1046,1690),radius=38,outline=(255,255,255,24),width=2)
     # Small top category tag.
-    rounded_label(d,"SHOHORFLY  /  EUROPE COLLECTION",300,local/.45)
+    rounded_label(d,"SHOHORFLY  /  BANGKOK COLLECTION",300,local/.45)
     # Scene-specific text templates.
     p=ease((local-.08)/.62)
     title_y=735+int((1-back((local-.03)/.55))*115)
@@ -147,7 +147,7 @@ def frame(n):
                     d.line((0,line_y,W,line_y-24),fill=(255,255,255,int(110*snap)),width=4)
             im = draw_keyword_visual(im, word, q, local)
     elif idx==5:
-        centered(d,"YOUR EUROPE ESCAPE",620,font(34),(255,220,155,int(255*p)))
+        centered(d,"YOUR THAILAND ESCAPE",620,font(34),(255,220,155,int(255*p)))
         # Price card with animated reveal and accent underline.
         cardw=int(900*ease((local-.05)/.55))
         d.rounded_rectangle(((W-cardw)//2,735,(W+cardw)//2,1095),radius=36,fill=(0,0,0,65),outline=(238,197,111,190),width=3)
